@@ -1,0 +1,73 @@
+﻿# Build results
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Publish output
+publish/
+*.publishproj
+
+# Azure / deployment
+*.azurePubxml
+*.pubxml
+*.pubxml.user
+
+# Test results
+TestResults/
+
+# Coverage
+coverage/
+*.coverage
+*.coveragexml
+
+# Dotnet tools
+.dotnet/
+
+# Entity Framework / local DBs
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Resharper
+_ReSharper*/
+*.DotSettings.user
+
+# Node (if frontend included)
+node_modules/
+dist/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+
+# Generated files
+Generated/
