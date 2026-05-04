@@ -48,7 +48,7 @@ namespace NyxBotEngine.Managers
             // Owner must exist in Users before Guild can be inserted
             var owner = guild.GetUser(guild.OwnerId);
             if(owner != null)
-                changesMade = await Users.AddOrUpdateUserAsync(guild, owner, db) || changesMade;
+                changesMade = await Users.AddOrUpdateUserAsync(owner, db) || changesMade;
 
             changesMade = await Guild.AddOrUpdateGuildAsync(guild, _client, db) || changesMade;
 
@@ -56,12 +56,14 @@ namespace NyxBotEngine.Managers
             {
                 try
                 {
-                    changesMade = await Users.AddOrUpdateUserAsync(guild, _user, db) || changesMade;
+                    changesMade = await Users.AddOrUpdateUserAsync(_user, db) || changesMade;
                     changesMade = await GuildUsers.AddOrUpdateGuildUserAsync(guild, _user, db) || changesMade;
                 }
                 catch (Exception ex)
-                { 
-                    // Log with Serilog once added
+                {
+                    LogManager.LogError($"Erorr when attempting to parse the user within {nameof(GuildAvailable)}", ex, (long)guild.Id, (long)_user.Id);
+                    db.ChangeTracker.Clear();
+                    continue;
                 }
             }
 
@@ -78,19 +80,53 @@ namespace NyxBotEngine.Managers
         }
 
         static async Task UserJoined(SocketGuildUser user)
-        { 
+        {
+            var factory = ServiceManager.GetService<IDbContextFactory<NyxDbContext>>();
+            await using var db = await factory.CreateDbContextAsync();
+
+            ArgumentNullException.ThrowIfNull(db, nameof(db));
+
+            bool changesMade = false;
+            try
+            {
+                changesMade = await Users.AddOrUpdateUserAsync(user, db) || changesMade;
+                changesMade = await GuildUsers.AddOrUpdateGuildUserAsync(user.Guild, user, db) || changesMade;
+            }
+            catch (Exception ex)
+            {
+                LogManager.LogError("Unable to add new user that joined", ex, (long)user.Guild.Id, (long)user.Id);
+                db.ChangeTracker.Clear();
+                return;
+            }
+
+            if (changesMade)
+                await db.SaveChangesAsync();
         }
 
         static async Task SlashCommandExecuted(SocketSlashCommand command)
-        { 
+        {
+            if (command.ContextType != InteractionContextType.Guild)
+            {
+                await command.RespondAsync("Please use commands within a Server");
+                return;
+            }
         }
 
-        static async Task JoinedGuild(SocketGuild guild)
-        {
-        }
+        static async Task JoinedGuild(SocketGuild guild) => await GuildAvailable(guild);
 
         static async Task LeftGuild(SocketGuild guild)
-        { 
+        {
+            var factory = ServiceManager.GetService<IDbContextFactory<NyxDbContext>>();
+            await using var db = await factory.CreateDbContextAsync();
+
+            ArgumentNullException.ThrowIfNull(db, nameof(db));
+
+            var _guild = await db.Guilds.FindAsync((long)guild.Id);
+            if (_guild != null)
+            {
+                _guild.IsInGuild = false;
+                await db.SaveChangesAsync();
+            }
         }
 
         static async Task PollVoteAdded(Cacheable<IUser, ulong> cacheable1, Cacheable<ISocketMessageChannel, IRestMessageChannel, IMessageChannel, ulong> cacheable2, Cacheable<IUserMessage, ulong> cacheable3, Cacheable<SocketGuild, RestGuild, IGuild, ulong>? nullable, ulong arg5)

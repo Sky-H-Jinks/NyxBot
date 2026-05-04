@@ -13,6 +13,7 @@ namespace NyxBotEngine
         static async Task Main()
         {
             Env.Load();
+            LogManager.Initialize();
             SetupServices();
 
             var _client = ServiceManager.GetService<DiscordSocketClient>();
