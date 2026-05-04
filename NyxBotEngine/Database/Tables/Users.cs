@@ -13,9 +13,8 @@ namespace NyxBotEngine.Database.Tables
 
         public List<GuildUsers> GuildsInsideOf { get; set; } = [];
 
-        internal static async Task<bool> AddOrUpdateUserAsync(SocketGuild? guild, SocketGuildUser? user, NyxDbContext? context)
+        internal static async Task<bool> AddOrUpdateUserAsync(SocketGuildUser? user, NyxDbContext? context)
         {
-            ArgumentNullException.ThrowIfNull(guild, nameof(guild));
             ArgumentNullException.ThrowIfNull(user, nameof(user));
             ArgumentNullException.ThrowIfNull(context, nameof(context));
 
