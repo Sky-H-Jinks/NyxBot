@@ -77,6 +77,27 @@ namespace NyxBotEngine.Managers
 
         static async Task LogMessage(LogMessage log)
         {
+            switch (log.Severity)
+            {
+                case LogSeverity.Debug:
+                    LogManager.LogDebug(log.Message);
+                    break;
+                case LogSeverity.Verbose:
+                    LogManager.LogVerbose(log.Message);
+                    break;
+                case LogSeverity.Info:
+                    LogManager.LogInformation(log.Message);
+                    break;
+                case LogSeverity.Warning:
+                    LogManager.LogWarning(log.Message);
+                    break;
+                case LogSeverity.Error:
+                    LogManager.LogError(log.Message, log.Exception);
+                    break;
+                case LogSeverity.Critical:
+                    LogManager.LogFatal(log.Message, log.Exception);
+                    break;
+            }
         }
 
         static async Task UserJoined(SocketGuildUser user)
