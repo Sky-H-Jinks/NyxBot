@@ -36,10 +36,10 @@ Useful links:
 - Comm/Lieutenants have ability to see overall performance on any night, but also specific peoples performance
 - Players can only look at their performance as a general overview for any given run
 - Will also upload to https://parser.rethl.net/
-- Top scores for Week/Month/All time (publically viewable) - can be class specific or just category specific
+- Top scores for Week/Month/All time (publically viewable) - can be class specific or just category specific (maybe)
 
-10) Event Manager:
+10) Discord Event Manager:
 - Auto create regular events
 - Auto create voice channels (outside of Quiet Corner/Social voice channels) for those events (removes once everyone leaves)
 
-!!! Mandatory Bitcoin miner on every single persons PC out of WvW run times !!!
+!!! Mandatory Bitcoin miner on every single persons PC out of WvW run times !!! (hopefully it's understood this is a joke considering it's ran on my PC/RPi)
