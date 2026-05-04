@@ -1,32 +1,72 @@
 ﻿using Discord;
 using Discord.Rest;
 using Discord.WebSocket;
+using Microsoft.EntityFrameworkCore;
+using NyxBotEngine.Database;
+using NyxBotEngine.Database.Tables;
 
 namespace NyxBotEngine.Managers
 {
     internal static class EventManager
     {
+        private static readonly DiscordSocketClient _client = ServiceManager.GetService<DiscordSocketClient>();
+
         public static void SetupEvents()
         {
-            var client = ServiceManager.GetService<DiscordSocketClient>();
-            client.Ready += OnReady;
-            client.Disconnected += OnDisconnect;
-            client.Log += LogMessage;
-            client.UserJoined += UserJoined;
-            client.SlashCommandExecuted += SlashCommandExecuted;
-            client.Connected += OnConnected;
-            client.PollVoteAdded += PollVoteAdded;
-            client.PollVoteRemoved += PollVoteRemoved;
-            client.ReactionAdded += ReactionAdded;
-            client.ReactionRemoved += ReactionRemoved;
+            _client.Ready += OnReady;
+            _client.Disconnected += OnDisconnect;
+            _client.Log += LogMessage;
+            _client.UserJoined += UserJoined;
+            _client.SlashCommandExecuted += SlashCommandExecuted;
+            _client.Connected += OnConnected;
+            _client.PollVoteAdded += PollVoteAdded;
+            _client.PollVoteRemoved += PollVoteRemoved;
+            _client.ReactionAdded += ReactionAdded;
+            _client.ReactionRemoved += ReactionRemoved;
+            _client.JoinedGuild += JoinedGuild;
+            _client.LeftGuild += LeftGuild;
+            _client.GuildAvailable += GuildAvailable;
         }
 
         static async Task OnReady()
-        {   
+        {
         }
 
         static async Task OnConnected()
         { 
+        }
+
+        static async Task GuildAvailable(SocketGuild guild)
+        {
+            var factory = ServiceManager.GetService<IDbContextFactory<NyxDbContext>>();
+            await using var db = await factory.CreateDbContextAsync();
+
+            ArgumentNullException.ThrowIfNull(db, nameof(db));
+
+            bool changesMade = false;
+
+            // Owner must exist in Users before Guild can be inserted
+            var owner = guild.GetUser(guild.OwnerId);
+            if(owner != null)
+                changesMade = await Users.AddOrUpdateUserAsync(guild, owner, db) || changesMade;
+
+            changesMade = await Guild.AddOrUpdateGuildAsync(guild, _client, db) || changesMade;
+
+            foreach (var _user in guild.Users)
+            {
+                try
+                {
+                    changesMade = await Users.AddOrUpdateUserAsync(guild, _user, db) || changesMade;
+                    changesMade = await GuildUsers.AddOrUpdateGuildUserAsync(guild, _user, db) || changesMade;
+                }
+                catch (Exception ex)
+                { 
+                    // Log with Serilog once added
+                }
+            }
+
+            if (changesMade)
+                await db.SaveChangesAsync();
         }
 
         static async Task OnDisconnect(Exception ex)
@@ -42,6 +82,14 @@ namespace NyxBotEngine.Managers
         }
 
         static async Task SlashCommandExecuted(SocketSlashCommand command)
+        { 
+        }
+
+        static async Task JoinedGuild(SocketGuild guild)
+        {
+        }
+
+        static async Task LeftGuild(SocketGuild guild)
         { 
         }
 
