@@ -1,20 +1,15 @@
 ﻿using Discord;
 using Discord.WebSocket;
 using DotNetEnv;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NyxBotEngine.Database;
 using NyxBotEngine.Managers;
 
 namespace NyxBotEngine
 {
     internal class Program
     {
-        internal static class ConfigKeys
-        {
-            internal const string ck_DiscordToken = "discord_token";
-        }
-
-        static string? GetConfigValue(string key) => Environment.GetEnvironmentVariable(key);
-
         static async Task Main()
         {
             Env.Load();
@@ -22,10 +17,9 @@ namespace NyxBotEngine
 
             var _client = ServiceManager.GetService<DiscordSocketClient>();
 
-            _client = new DiscordSocketClient();
-            _client.Log += Log;
+            EventManager.SetupEvents();
 
-            await _client.LoginAsync(TokenType.Bot, GetConfigValue(ConfigKeys.ck_DiscordToken));
+            await _client.LoginAsync(TokenType.Bot, ConfigManager.GetConfigValue(ConfigManager.ConfigKeys.ck_DiscordToken));
             await _client.StartAsync();
 
             await Task.Delay(-1);
@@ -34,15 +28,16 @@ namespace NyxBotEngine
         static void SetupServices()
         {
             ServiceCollection serviceCollection = new ServiceCollection();
-            serviceCollection.AddSingleton(typeof(DiscordSocketClient));
+            serviceCollection.AddSingleton(new DiscordSocketClient(new DiscordSocketConfig()
+            {
+                GatewayIntents = GatewayIntents.All,
+                AlwaysDownloadUsers = true,
+            }));
+
+            serviceCollection.AddDbContextFactory<NyxDbContext>(options =>
+                options.UseSqlServer(ConfigManager.GetConfigValue(ConfigManager.ConfigKeys.ck_ConnectionString)));
 
             ServiceManager.SetProvider(serviceCollection);
-        }
-
-        static Task Log(LogMessage log)
-        {
-            Console.WriteLine(log.ToString());
-            return Task.CompletedTask;
         }
     }
 }
